@@ -9,6 +9,7 @@ import {
 } from "./tools/copilot-comments.js";
 import { ListPRsInputSchema, listPullRequests } from "./tools/list-prs.js";
 import { ReplyToCommentInputSchema, replyToComment } from "./tools/reply-to-comment.js";
+import { ResolveThreadInputSchema, resolveThread } from "./tools/resolve-thread.js";
 
 // ---- Server init ----
 const server = new McpServer({
@@ -152,6 +153,55 @@ Error handling:
       return {
         content: [{ type: "text", text }],
         structuredContent: { reply: structured },
+      };
+    } catch (err) {
+      const message = err instanceof Error ? err.message : String(err);
+      return {
+        content: [{ type: "text", text: `Error: ${message}` }],
+        isError: true,
+      };
+    }
+  }
+);
+
+// ---- Tool: github_resolve_copilot_thread ----
+server.registerTool(
+  "github_resolve_copilot_thread",
+  {
+    title: "Reply and Resolve a Copilot Review Thread",
+    description: `Posts a reply comment on a Copilot suggestion thread and then marks the thread as resolved.
+
+Use this after reviewing a Copilot suggestion to acknowledge it and close the thread in one step.
+Both comment_id and thread_id are returned by github_get_copilot_pr_comments.
+
+Args:
+  - owner (string): GitHub repo owner. Example: 'my-org'
+  - repo (string): GitHub repo name. Example: 'my-api'
+  - pr_number (number): Pull request number. Example: 42
+  - comment_id (number): The numeric databaseId of the Copilot comment to reply to.
+  - thread_id (string): The GraphQL node ID of the thread to resolve (threadId field).
+  - body (string): Reply text to post before resolving. Example: 'Applied the suggestion.'
+
+Returns:
+  Confirmation of the posted reply and the resolved thread state.
+
+Error handling:
+  - Returns error if GITHUB_TOKEN is not set or lacks write access
+  - Returns error if the comment, thread, or PR is not found`,
+    inputSchema: ResolveThreadInputSchema,
+    annotations: {
+      readOnlyHint: false,
+      destructiveHint: false,
+      idempotentHint: false,
+      openWorldHint: true,
+    },
+  },
+  async (params) => {
+    try {
+      const { text, structured } = await resolveThread(params);
+      return {
+        content: [{ type: "text", text }],
+        structuredContent: { reply: structured.reply, threadId: structured.threadId, isResolved: structured.isResolved },
       };
     } catch (err) {
       const message = err instanceof Error ? err.message : String(err);
