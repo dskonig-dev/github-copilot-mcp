@@ -9,7 +9,11 @@ export const ReplyToCommentInputSchema = z.object({
   repo: z.string().min(1).describe("GitHub repository name. Example: 'vscode'"),
   pr_number: z.number().int().positive().describe("Pull request number. Example: 42"),
   comment_id: z.number().int().positive().describe("The databaseId of the review comment to reply to (from get_copilot_pr_comments)."),
-  body: z.string().min(1).describe("The text of the reply comment to post."),
+  body: z
+    .string()
+    .min(1)
+    .default("Suggestion reviewed and resolved — no further review needed on this thread.")
+    .describe("The text of the reply comment to post."),
 }).strict();
 
 export type ReplyToCommentInput = z.infer<typeof ReplyToCommentInputSchema>;

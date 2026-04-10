@@ -46,7 +46,8 @@ export const ResolveThreadInputSchema = z.object({
   body: z
     .string()
     .min(1)
-    .describe("Reply comment body to post before resolving the thread. Example: 'Applied the suggestion.'"),
+    .default("Suggestion reviewed and resolved — no further review needed on this thread.")
+    .describe("Reply comment body to post before resolving the thread."),
 }).strict();
 
 export type ResolveThreadInput = z.infer<typeof ResolveThreadInputSchema>;
