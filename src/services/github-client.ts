@@ -1,6 +1,7 @@
 // src/services/github-client.ts
 
 const GITHUB_GRAPHQL_URL = "https://api.github.com/graphql";
+const GITHUB_REST_BASE = "https://api.github.com";
 
 export function getToken(): string {
   const token = process.env.GITHUB_TOKEN;
@@ -48,4 +49,31 @@ export async function graphqlRequest<T>(
   }
 
   return json.data;
+}
+
+export async function restRequest<T>(
+  method: string,
+  path: string,
+  body?: Record<string, unknown>
+): Promise<T> {
+  const token = getToken();
+
+  const response = await fetch(`${GITHUB_REST_BASE}${path}`, {
+    method,
+    headers: {
+      "Content-Type": "application/json",
+      Authorization: `Bearer ${token}`,
+      "User-Agent": "github-copilot-mcp-server/1.0.0",
+      Accept: "application/vnd.github+json",
+      "X-GitHub-Api-Version": "2022-11-28",
+    },
+    body: body !== undefined ? JSON.stringify(body) : undefined,
+  });
+
+  if (!response.ok) {
+    const text = await response.text();
+    throw new Error(`GitHub REST request failed [${response.status}]: ${text}`);
+  }
+
+  return response.json() as Promise<T>;
 }

@@ -3,6 +3,8 @@
 export interface CopilotComment {
   id: string;
   body: string;
+  /** Extracted code from a ```suggestion block in the body, if present. */
+  suggestion: string | null;
   path: string | null;
   line: number | null;
   diffHunk: string | null;
