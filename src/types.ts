@@ -3,6 +3,10 @@
 export interface CopilotComment {
   id: string;
   body: string;
+  /** Extracted code from a ```suggestion block in the body, if present. */
+  suggestion: string | null;
+  /** GraphQL node ID of the review thread — required for resolveReviewThread mutation. */
+  threadId: string;
   path: string | null;
   line: number | null;
   diffHunk: string | null;
@@ -47,6 +51,7 @@ export interface GitHubReview {
 
 /** Pull request review thread (GraphQL PullRequestReviewThread). */
 export interface GitHubReviewThreadNode {
+  id: string;
   isResolved: boolean;
   path: string | null;
   line: number | null;

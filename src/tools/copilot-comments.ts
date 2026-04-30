@@ -21,6 +21,7 @@ const PR_COPILOT_COMMENTS_QUERY = `
       pullRequest(number: $pr) {
         reviewThreads(first: $threadsFirst) {
           nodes {
+            id
             isResolved
             path
             line
@@ -68,6 +69,13 @@ export const GetCopilotCommentsInputSchema = z.object({
 export type GetCopilotCommentsInput = z.infer<typeof GetCopilotCommentsInputSchema>;
 
 // ----- Helpers -----
+
+/** Extracts the code inside a ```suggestion ... ``` block, or null if none. */
+function extractSuggestion(body: string): string | null {
+  const match = body.match(/```suggestion\r?\n([\s\S]*?)```/);
+  return match ? match[1].trimEnd() : null;
+}
+
 const COPILOT_AUTHORS = new Set([
   "github-actions[bot]",
   "copilot",
@@ -100,6 +108,8 @@ function extractComments(
       comments.push({
         id: String(node.databaseId),
         body: node.body,
+        suggestion: extractSuggestion(node.body),
+        threadId: thread.id,
         path: thread.path,
         line: thread.line,
         diffHunk: null,
@@ -134,6 +144,8 @@ function formatMarkdown(
   for (const c of comments) {
     lines.push(`---`);
     lines.push(`### ${c.path ?? "(no file)"} ${c.line ? `(line ${c.line})` : ""}`);
+    lines.push(`- **Comment ID:** \`${c.id}\``);
+    lines.push(`- **Thread ID:** \`${c.threadId}\``);
     lines.push(`- **Author:** \`${c.author}\``);
     lines.push(`- **State:** \`${c.state}\`${c.outdated ? " ⚠️ _outdated_" : ""}`);
     if (c.createdAt) {
@@ -143,10 +155,17 @@ function formatMarkdown(
       lines.push(`- **URL:** ${c.url}`);
     }
     lines.push("");
-    lines.push(`**Suggestion:**`);
+    lines.push(`**Comment:**`);
     lines.push("```");
     lines.push(c.body.trim());
     lines.push("```");
+    if (c.suggestion !== null) {
+      lines.push("");
+      lines.push("**Suggested code:**");
+      lines.push("```");
+      lines.push(c.suggestion);
+      lines.push("```");
+    }
     if (c.diffHunk) {
       lines.push("");
       lines.push("**Diff context:**");
